@@ -1,7 +1,7 @@
 # Changelog — personalization of V2 (baseline 099d130)
 
 ## Story and words (`src/content/loveLetter.ts`)
-- Rose 1: narration now separates 01/08/2026 (first talks about studies) from 01/09/2026 (relationship). Secret message rewritten.
+- Rose 1: narration now separates 07/08/2026 (first talks about studies) from 01/09/2026 (relationship). Secret message rewritten.
 - Rose 2: three narration lines and the secret rewritten around sharing days and talking.
 - Rose 3: second and third narration lines rewritten.
 - Rose 4: second and third narration lines rewritten.

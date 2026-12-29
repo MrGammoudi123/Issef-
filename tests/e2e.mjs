@@ -58,7 +58,7 @@ const click = async (page, pos, seconds = 1) => {
 const { page } = await open(390, 844);
 
 const CONTENT = [
-  "01 Aout 2026…\nAwel 7kaya 3al 9raya.", "W men klem l klem,\n9rabna chwaya chwaya.", "W nhar 01 Septembre 2026,\nbdet 7keyet 7obna.",
+  "07 Aout 2026…\nAwel 7kaya 3al 9raya.", "W men klem l klem,\n9rabna chwaya chwaya.", "W nhar 01 Septembre 2026,\nbdet 7keyet 7obna.",
   "N7eb n7kilek 3la nhari.", "W nasma3 nharek b tafasilou.", "M3ak el klem ma yetmallch.",
   "Enti t9olli Bibi…\nW ena n9ollek rou7i.", "Klemi w klemek ywaliw 9alb.", "Bibi w rou7i, dima m3a b3adhna.",
   "Ta7t nafs el gamra…", "Ki netwa7chek, nchouf fel sma.", "W net5aylek dima bjanbi.",

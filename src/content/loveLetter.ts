@@ -78,7 +78,7 @@ export const loveLetter = {
       palette: { deep: "#3f0614", mid: "#b01a3c", light: "#ff8c94", edge: "#ffe4c0" },
       seed: 101,
       bloomStage: 0.9,
-      narration: ["01 Aout 2026…\nAwel 7kaya 3al 9raya.", "W men klem l klem,\n9rabna chwaya chwaya.", "W nhar 01 Septembre 2026,\nbdet 7keyet 7obna."],
+      narration: ["07 Aout 2026…\nAwel 7kaya 3al 9raya.", "W men klem l klem,\n9rabna chwaya chwaya.", "W nhar 01 Septembre 2026,\nbdet 7keyet 7obna."],
       secretMessage: "9bal el 7ob,\nkenet 7kaya 3al 9raya.",
     },
     {
