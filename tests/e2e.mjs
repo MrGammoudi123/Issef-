@@ -57,6 +57,33 @@ const click = async (page, pos, seconds = 1) => {
 
 const { page } = await open(390, 844);
 
+const CONTENT = [
+  "01 Aout 2026…\nAwel 7kaya 3al 9raya.", "W men klem l klem,\n9rabna chwaya chwaya.", "W nhar 01 Septembre 2026,\nbdet 7keyet 7obna.",
+  "N7eb n7kilek 3la nhari.", "W nasma3 nharek b tafasilou.", "M3ak el klem ma yetmallch.",
+  "Enti t9olli Bibi…\nW ena n9ollek rou7i.", "Klemi w klemek ywaliw 9alb.", "Bibi w rou7i, dima m3a b3adhna.",
+  "Ta7t nafs el gamra…", "Ki netwa7chek, nchouf fel sma.", "W net5aylek dima bjanbi.",
+  "Mazelt fama barcha 7ajet n7eb n3ichhom m3ak.", "N7eb nebniw mosta9belna m3a b3adhna.",
+  "Raja…\nT7eb ta3ref 3lech n7ebek?",
+  "Kol dhaw tchouf fih…\nHowa nhar men 7obna.", "W mazelt barcha ayem nastannew fihom.",
+  "N7ebek ya rou7i.", "— Issef ♡",
+  "Bidayet 7keyetna", "M3ak a7la", "Bibi & rou7i", "Ta7t nafs el gamra", "A7lemna", "3lech n7ebek", "Kol nhar m3ak",
+];
+/** like advance(), but also notes every line that is on screen along the way; renders one frame */
+const advanceRecording = (p, seconds) => p.evaluate((seconds) => {
+  const g = window.__garden;
+  const n = Math.round(seconds * 15);
+  window.__seen ??= new Set();
+  for (let k = 1; k <= n; k++) {
+    g.step(1 / 15, k === n);
+    if (k % 5 === 0) document.querySelectorAll(".line").forEach((l) => window.__seen.add(l.getAttribute("aria-label")));
+  }
+  g.emit();
+}, seconds);
+const missingLines = async () => {
+  const seen = await G(page, () => [...(window.__seen ?? [])]);
+  return CONTENT.filter((c) => !seen.includes(c));
+};
+
 await check("opening starts in the dark with the three lines", async () => {
   await advance(page, 5);
   const text = await G(page, () => [...document.querySelectorAll(".line")].map((l) => l.getAttribute("aria-label")));
@@ -85,15 +112,20 @@ await check("tapping the floating letter itself also starts the story and the so
   assert((r.scene > 0 || r.beat === 2) && r.sound, JSON.stringify(r));
 });
 
-await check("closing a secret keeps what she already opened in the shop", async () => {
-  await go(page, 5, 4, 3);
-  await G(page, () => window.__garden.act("counter"));
-  await advance(page, 2);
+await check("chapter 5 stays in the garden on the same fifth rose, through both messages and its secret", async () => {
+  await go(page, 5, 1, 3);
+  await G(page, () => window.__garden.next());
+  for (let i = 0; i < 24; i++) await advance(page, 0.25);
+  const r = await G(page, () => ({ world: window.__garden.world, beat: window.__garden.beatIndex, spread: window.__garden.roses[4].spreadTarget, visible: window.__garden.roses[4].head.visible, bloom: window.__garden.roses[4].bloom, chips: window.__garden.chips.length }));
+  assert(r.world === "garden" && r.beat === 3 && r.spread === 0 && r.visible && r.bloom > 0.7 && !r.chips, JSON.stringify(r));
   await G(page, () => window.__garden.openSecret());
-  await advance(page, 2);
+  await advance(page, 4);
   await G(page, () => window.__garden.closeSecret());
-  await advance(page, 2);
-  assert(await G(page, () => window.__garden.shop.state.counter > 0), "shop was rebuilt");
+  await advance(page, 3);
+  await G(page, () => window.__garden.next());
+  await advance(page, 4);
+  const end = await G(page, () => ({ beat: window.__garden.beatIndex, cta: window.__garden.state().cta, world: window.__garden.world, lines: [...document.querySelectorAll(".zone:not(.closing) .line")].map((l) => l.getAttribute("aria-label")) }));
+  assert(end.beat === 4 && end.cta === "El warda el jeya" && end.world === "garden" && end.lines.includes("N7eb nebniw mosta9belna m3a b3adhna."), JSON.stringify(end));
 });
 
 await check("automatic mode plays the whole story to the declaration and the secret letter", async () => {
@@ -102,31 +134,33 @@ await check("automatic mode plays the whole story to the declaration and the sec
     g.replay();
     g.started = true;
     g.auto = true;
+    window.__seen = new Set();
   });
   const seen = new Set();
   const worlds = new Set();
   let total = 0;
   let state;
   while (total < 700) {
-    await advance(page, 4);
+    await advanceRecording(page, 4);
     total += 4;
-    state = await G(page, () => ({ s: window.__garden.sceneIndex, w: window.__garden.world, l: window.__garden.letterState, shop: window.__garden.shop?.state, found: window.__garden.mirror?.found, days: window.__garden.days.show }));
+    state = await G(page, () => ({ s: window.__garden.sceneIndex, w: window.__garden.world, l: window.__garden.letterState, found: window.__garden.mirror?.found, days: window.__garden.days.show }));
     seen.add(state.s);
     worlds.add(state.w);
-    if (state.shop?.counter >= 0) seen.add("shop-used");
     if (state.found === 6) seen.add("six-fragments");
     if (state.l === "open") break;
   }
   assert(state.l === "open", "letter not opened: " + JSON.stringify(state) + " after " + total);
   for (let i = 0; i <= 9; i++) assert(seen.has(i), "scene missed " + i);
-  for (const w of ["heart", "lake", "shop", "mirror", "garden"]) assert(worlds.has(w), "world missed " + w);
-  assert(seen.has("shop-used") && seen.has("six-fragments"), "demos missing " + [...seen]);
+  for (const w of ["heart", "lake", "mirror", "garden"]) assert(worlds.has(w), "world missed " + w);
+  assert(seen.has("six-fragments"), "demo missing " + [...seen]);
+  const missing = await missingLines();
+  assert(!missing.length, "never shown: " + JSON.stringify(missing));
   return `${total}s of story time, no input`;
 });
 
 await check("secret letter: the three first letters spell HOB", async () => {
   const first = await G(page, () => window.__garden.letter.initials.map((i) => i.mesh.userData.ink).length);
-  const lines = ["Hakka n7ebna dima.", "Omri ma nensek.", "Bik nhari ywali a7la."];
+  const lines = ["Hani m3ak, ya rou7i.", "Omri ma nensek.", "Bik nhari ywali a7la."];
   const stored = await G(page, () => window.__garden.progress.memories.find((m) => m.id === "letter")?.text);
   await G(page, () => (window.__garden.auto = false));
   assert(first === 3 && stored === lines.join("\n") && lines.map((l) => l[0]).join("").toUpperCase() === "HOB", stored);
@@ -137,19 +171,22 @@ await check("interactive mode can be completed with the on-screen buttons alone"
     const g = window.__garden;
     g.replay();
     g.started = false;
+    window.__seen = new Set();
   });
   const pressed = [];
   for (let i = 0; i < 260; i++) {
-    await advance(page, 3);
+    await advanceRecording(page, 3);
     const s = await G(page, () => window.__garden.state());
     if (s.atEnd) break;
     if (s.cta) {
-      await page.locator(".bottom button.cta", { hasText: s.cta }).click({ timeout: 8000 });
+      await page.locator(".bottom button.cta", { hasText: s.cta }).click({ timeout: 30000 }); // software GPU: the entry animation can lag
       pressed.push(s.cta);
     }
   }
   const end = await G(page, () => window.__garden.state());
   assert(end.atEnd && end.scene === 9, `stopped at scene ${end.scene} beat ${end.beat}`);
+  const missing = await missingLines();
+  assert(!missing.length, "never shown: " + JSON.stringify(missing));
   return `${pressed.length} button presses`;
 });
 
@@ -241,37 +278,13 @@ await check("water answers a touch and the constellation completes", async () =>
   assert(before !== after, "no ripple");
   await go(page, 4, 4, 7);
   assert(await G(page, () => window.__garden.lake.constellation === 1), "not connected");
-});
-
-await check("stationery shop: six objects work by touch and by button", async () => {
-  await go(page, 5, 4, 3);
-  for (const id of ["door", "pencil", "notebook", "calculator", "colors", "counter"]) {
-    await G(page, () => window.__garden.director.go(window.__garden.shopView(null), 0));
-    await advance(page, 0.2);
-    const pos = await screen(page, `g.shop.targets.find(t => t.userData.item === "${id}").getWorldPosition(g.camera.position.clone())`);
-    await click(page, pos, 0.2);
-    let used = await G(page, (id) => window.__garden.shop.state[id] >= 0, id);
-    assert(used, `touching ${id} at ${pos.x.toFixed(0)},${pos.y.toFixed(0)} did nothing`);
-    await advance(page, 4.5);
-  }
-  const s = await G(page, () => {
-    const s = window.__garden.shop;
-    return { door: s.door.rotation.y, cover: s.cover.rotation.z, receipt: s.receipt.visible };
+  const sky = await G(page, () => {
+    const g = window.__garden.lake;
+    return { segments: g.segments, drawn: g.lines.geometry.drawRange.count, stars: g.stars.geometry.attributes.position.count };
   });
-  assert(s.door < -0.5 && s.cover > 2.8 && s.receipt, JSON.stringify(s));
-  await page.getByRole("button", { name: "La calculatrice" }).click();
-});
-
-await check("the shop stays within a phone-sized draw budget", async () => {
-  await go(page, 5, 4, 3);
-  const calls = await G(page, () => window.__garden.renderer.info.render.calls);
-  assert(calls < 450, "draw calls " + calls);
-  return calls + " draw calls";
-});
-
-await check("calculator text and receipt are the approved ones", async () => {
-  const src = fs.readFileSync("src/content/loveLetter.ts", "utf8");
-  for (const s of ['"Issef + Raja = ♡"', '"Total: 7ob bla 7doud ♡"', '"A7lemna ♡"']) assert(src.includes(s), s);
+  const src = fs.readFileSync("src/worlds/lake.ts", "utf8");
+  for (const ch of "IssefRaja") assert(new RegExp(`^  ${ch}: \\[`, "m").test(src), "no stroke for " + ch);
+  assert(sky.segments > 0 && sky.drawn >= sky.segments - 1, JSON.stringify(sky));
 });
 
 await check("mirror opens by touch; all six fragments are touchable; name crystal appears", async () => {
@@ -283,6 +296,14 @@ await check("mirror opens by touch; all six fragments are touchable; name crysta
   assert(found === 6, "touched " + found);
   await advance(page, 13);
   assert(await G(page, () => window.__garden.mirror?.sculpture.visible), "no sculpture");
+  const crystal = await G(page, () => window.__garden.mirror.sculpture.children.filter((c) => c.isMesh).map((m) => {
+    m.geometry.computeBoundingBox();
+    const b = m.geometry.boundingBox;
+    return [+b.min.x.toFixed(2), +b.max.x.toFixed(2)];
+  }));
+  assert(crystal.length === 4, "letters " + crystal.length);
+  assert(crystal[0][0] > -1.6 && crystal[3][1] < 1.8, "too wide " + JSON.stringify(crystal));
+  for (let i = 1; i < 4; i++) assert(crystal[i][0] > crystal[i - 1][1] - 0.02, "letters collide " + JSON.stringify(crystal));
   await page.mouse.move(100, 400);
   await page.mouse.down();
   await page.mouse.move(220, 400, { steps: 5 });
@@ -336,7 +357,7 @@ await check("free exploration: revisit roses and set pieces", async () => {
     await advance(page, 1);
   }
   await G(page, () => window.__garden.explore());
-  for (const [w, world] of [["shop", "shop"], ["mirror", "mirror"], ["lake", "lake"], ["heart", "heart"], ["birth", "garden"]]) {
+  for (const [w, world] of [["mirror", "mirror"], ["lake", "lake"], ["heart", "heart"], ["birth", "garden"]]) {
     await G(page, (w) => window.__garden.visit(w), w);
     await advance(page, 2);
     assert(await G(page, (world) => window.__garden.world === world, world), w);
@@ -344,6 +365,8 @@ await check("free exploration: revisit roses and set pieces", async () => {
   await G(page, () => window.__garden.explore());
   await advance(page, 2);
   await page.getByRole("button", { name: /El jnina/ }).click();
+  assert(!(await page.locator(".sheet").innerText()).includes("A7lemna ♡"), "shop entry");
+  assert((await page.locator(".pills button", { hasText: /^A7lemna$/ }).count()) === 0, "shop menu entry still there");
   await page.getByRole("button", { name: "Edhekrayet" }).click();
   assert((await page.locator(".memories li").count()) > 5, "memory list empty");
   await page.getByRole("button", { name: /Sakker/ }).click();
@@ -402,7 +425,7 @@ await check("sound starts on a gesture and replays never duplicate the engine", 
 
 await check("repeated replays of the set pieces do not leak GPU resources", async () => {
   const cycle = async () => {
-    for (const [s, b] of [[3, 2], [4, 3], [5, 4], [6, 2], [2, 3], [9, 5]]) await go(page, s, b, 1.5);
+    for (const [s, b] of [[3, 2], [4, 3], [5, 2], [6, 2], [2, 3], [9, 5]]) await go(page, s, b, 1.5);
     await G(page, () => window.__garden.offerLetter());
     await advance(page, 1);
     await go(page, 0, 0, 1);
@@ -421,7 +444,7 @@ for (const [w, h] of sizes) {
   await check(`layout ${w}x${h}: text and buttons on screen without overlap`, async () => {
     const { page, context } = await open(w, h);
     const bad = [];
-    for (const [s, b] of [[0, 0], [1, 3], [2, 5], [3, 1], [4, 3], [5, 1], [5, 4], [6, 2], [7, 1], [7, 3], [8, 2], [9, 5]]) {
+    for (const [s, b] of [[0, 0], [1, 3], [2, 5], [3, 1], [4, 3], [5, 1], [5, 3], [5, 4], [6, 2], [7, 1], [7, 3], [8, 2], [9, 5]]) {
       await go(page, s, b, 7);
       await page.waitForTimeout(1500);
       const problems = await G(page, () => {
@@ -467,7 +490,19 @@ await check("without WebGL the fallback tells the complete story", async () => {
     await page.locator("button.cta").click();
   }
   await context.close();
-  for (const s of ["Dima m3ak, farachaa", "A7lemna", "Dho7ktek", "Mazelt ma ktebthech", "N7ebek ya rou7i", "Hakka n7ebna dima", "Kol nhar n7ebek akther", "Ta7t nafs el gamra", "Issef + Raja"]) assert(all.includes(s), "missing " + s);
+  for (const s of ["Raja…", "Issef ♡ Raja", "RAJA", "H · O · B", "01 · 09 · 2026", "Dima m3ak, farachaa", "A7lemna", "Dho7ktek", "Mazelt ma ktebthech", "N7ebek ya rou7i", "Hani m3ak", "Kol nhar n7ebek akther", "Ta7t nafs el gamra", "— Issef ♡"]) assert(all.includes(s), "missing " + s);
+});
+
+await check("no old names, shop or placeholder text in source or compiled page", async () => {
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+  const old = [/\biheb\b/i, /\beya\b/i, /E · Y · A/, /\bmaktba/i, /stationery/i, /bookshop/i, /La calculatrice/, /El korrasa/, /El comptoir/, /I ♡ a/, /"AAA"/, /bigE\b/, /shopView|SHOP_ORIGIN/];
+  const hits = [];
+  for (const f of [...walk("src"), "index.html", "dist/index.html"]) {
+    // the compiled page embeds fonts and library code, so only scan it without base64 blobs
+    const text = fs.readFileSync(f, "utf8").replace(/base64,[A-Za-z0-9+/=]+/g, "");
+    for (const re of old) if (re.test(text)) hits.push(`${f}: ${text.match(re)[0]}`);
+  }
+  assert(!hits.length, hits.join(" | "));
 });
 
 await check("no external requests", async () => assert(!external.length, external.join()));

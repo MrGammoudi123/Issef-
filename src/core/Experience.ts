@@ -17,7 +17,6 @@ import { elapsedSince, storyDayLabel, tunisHour, dayNumberOf, zonedInstant } fro
 import { buildStory, type Scene } from "../story/script";
 import { BirthSwarm, Butterfly, type Mood } from "../butterfly/Butterfly";
 import { Lake } from "../worlds/lake";
-import { Shop, SHOP_ORIGIN, type ShopItem } from "../worlds/shop";
 import { Mirror, MIRROR_ORIGIN } from "../worlds/mirror";
 import { HeartStreams, heartCenter } from "../worlds/heart";
 import { SecretLetter } from "../worlds/letter";
@@ -25,7 +24,7 @@ import { GardenExtras } from "../worlds/extras";
 import { clearProgress, loadProgress, saveProgress, type Memory, type Progress } from "./storage";
 
 export type Tier = "low" | "medium" | "high";
-export type WorldName = "garden" | "heart" | "lake" | "shop" | "mirror";
+export type WorldName = "garden" | "heart" | "lake" | "mirror";
 
 export interface Chip {
   id: string;
@@ -106,7 +105,6 @@ export class Experience {
   home: Home = { kind: "none" };
   birth: BirthSwarm | null = null;
   lake: Lake | null = null;
-  shop: Shop | null = null;
   mirror: Mirror | null = null;
   heart: HeartStreams | null = null;
   letter: SecretLetter | null = null;
@@ -121,7 +119,7 @@ export class Experience {
   thread!: ReturnType<typeof goldenThread>;
   days!: DayLights;
   nameCloud!: WordCloud;
-  bigE!: THREE.Mesh;
+  bigInitial!: THREE.Mesh;
   seed!: THREE.Sprite;
   seedTarget = 0;
   dateMark!: THREE.Mesh;
@@ -265,7 +263,7 @@ export class Experience {
       [quotes.warda.text, "Farachaa"],
       ["Bibi rou7i M3ak Dima Far7a N7ebek"],
       [quotes.gamra.text, quotes.rouhGamra.text],
-      [quotes.maktba1.text, quotes.maktba3.text],
+      [quotes.a7lem1.text, quotes.a7lem3.text],
       [quotes.hnin.text, "3inaya"],
       [quotes.akther1.text, quotes.akther2.text],
     ];
@@ -285,8 +283,8 @@ export class Experience {
 
     // the very first letter
     const bigU = { ...this.shared, uGrow: { value: 1 }, uFade: { value: 0 }, uSize: { value: 2 }, uColorA: { value: new THREE.Color("#ffd27a") }, uColorB: { value: new THREE.Color("#fff0d0") } };
-    this.bigE = staticGlyphMesh([{ p: V(0, 0, 0), t: V(1, 0, 0), n: V(0, 0, 1), cell: this.atlas.index(L.recipient[0]), size: 1, tone: 0.5, delay: 0 }], bigU);
-    this.scene.add(this.bigE);
+    this.bigInitial = staticGlyphMesh([{ p: V(0, 0, 0), t: V(1, 0, 0), n: V(0, 0, 1), cell: this.atlas.index(L.recipient[0]), size: 1, tone: 0.5, delay: 0 }], bigU);
+    this.scene.add(this.bigInitial);
 
     const cv = document.createElement("canvas");
     cv.width = cv.height = 64;
@@ -359,10 +357,6 @@ export class Experience {
       this.lake.dispose();
       this.lake = null;
     }
-    if (name !== "shop" && this.shop) {
-      this.shop.dispose();
-      this.shop = null;
-    }
     if (name !== "mirror" && this.mirror) {
       this.mirror.dispose();
       this.mirror = null;
@@ -375,10 +369,6 @@ export class Experience {
     if (name === "lake" && !this.lake) {
       this.lake = new Lake(GARDEN[3], low);
       this.scene.add(this.lake.group);
-    } else if (name === "shop" && !this.shop) {
-      this.shop = new Shop(low);
-      this.shop.onSound = (s) => this.sfx(s);
-      this.scene.add(this.shop.group);
     } else if (name === "mirror" && !this.mirror) {
       this.mirror = new Mirror(low);
       this.mirror.onSound = (s) => this.sfx(s);
@@ -430,11 +420,6 @@ export class Experience {
   }
   view(target: () => THREE.Vector3, hw: number, hh: number, az = 0, el = 0.1, sy = 0.06, sway = 0.03): Shot {
     return (t) => ({ target: target(), az: az + Math.sin(t * 0.21) * sway, el, dist: this.fit(hw, hh), sx: this.portrait ? 0 : 0.14, sy: this.portrait ? sy : 0 });
-  }
-  shopView(item: ShopItem | null): Shot {
-    if (!item) return this.view(() => SHOP_ORIGIN.clone().add(V(0, 1.55, 0.4)), this.portrait ? 2.35 : 3.4, this.portrait ? 2.7 : 3.45, 0.04, 0.17, 0.07, 0.07);
-    const p = this.shop!.focusPoint(item);
-    return this.view(() => p, item === "door" ? 1.1 : 0.72, item === "door" ? 1.6 : 0.8, item === "notebook" ? 0.05 : 0, item === "notebook" ? 0.95 : item === "door" ? 0.05 : 0.42, 0.08, 0.015);
   }
   mirrorView(close = false): Shot {
     return this.view(() => MIRROR_ORIGIN.clone().add(V(0, close ? 0.1 : 0, 0)), close ? 1.75 : 1.85, close ? 1.9 : 2.7, 0, close ? 0.06 : 0.03, close ? 0.08 : 0.04, close ? 0.02 : 0.05);
@@ -577,7 +562,7 @@ export class Experience {
     this.budForward = this.budForwardTarget = 0;
     this.ribbon.uniforms.uGrow.value = scene >= SCENE.finale ? 1 : 0;
     this.nameCloud.reset();
-    (this.bigE.material as THREE.ShaderMaterial).uniforms.uFade.value = 0;
+    (this.bigInitial.material as THREE.ShaderMaterial).uniforms.uFade.value = 0;
     this.seedTarget = this.dateTarget = this.warmthTarget = 0;
     this.days.target = this.days.show = 0;
     this.days.pick(-1);
@@ -717,7 +702,7 @@ export class Experience {
     this.secretFor = i;
     const r = this.roses[i];
     const msg = loveLetter.chapters[i].secretMessage;
-    const inGarden = r.head.visible && this.world !== "shop" && this.world !== "mirror";
+    const inGarden = r.head.visible && this.world !== "mirror";
     if (inGarden) {
       r.spreadTarget = 1;
       r.warmTarget = 0.6;
@@ -804,9 +789,9 @@ export class Experience {
   }
 
   /** revisit a set piece from free exploration */
-  visit(where: "shop" | "mirror" | "lake" | "heart" | "birth") {
-    const scene = { birth: 2, heart: 3, lake: 4, shop: 5, mirror: 6 }[where];
-    const beat = { birth: 2, heart: 1, lake: 2, shop: 4, mirror: 2 }[where];
+  visit(where: "mirror" | "lake" | "heart" | "birth") {
+    const scene = { birth: 2, heart: 3, lake: 4, mirror: 6 }[where];
+    const beat = { birth: 2, heart: 1, lake: 2, mirror: 2 }[where];
     this.goto(scene, beat);
     this.started = true;
     this.emit();
@@ -1066,7 +1051,7 @@ export class Experience {
     (this.shared.uWave.value as THREE.Vector3).z += dt;
 
     const chapter = this.free ? this.focused : this.sceneData.chapter;
-    const indoors = this.world === "shop" || this.world === "mirror";
+    const indoors = this.world === "mirror";
     if (!this.free && this.secretFor < 0) {
       const solo = this.solo || this.world !== "garden" || this.letter;
       this.roses.forEach((r, i) => {
@@ -1127,7 +1112,6 @@ export class Experience {
     this.gold.points.position.x = this.bouquet > 0.5 ? 0 : this.director.pose.target.x * 0.5;
 
     this.lake?.update(story, this.time);
-    this.shop?.update(story, this.time);
     this.mirror?.update(story, this.time, this.camera);
     this.heart?.update(story, this.time);
     this.extras.update(story, this.time, this.camera, this);

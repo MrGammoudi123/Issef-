@@ -54,7 +54,6 @@ export default function ExploreMenu({ x, ui }: { x: Experience; ui: UIState }) {
                 <button onClick={go(() => x.visit("birth"))}>El farachaa</button>
                 <button onClick={go(() => x.visit("heart"))}>El 9alb</button>
                 <button onClick={go(() => x.visit("lake"))}>El gamra</button>
-                <button onClick={go(() => x.visit("shop"))}>A7lemna</button>
                 <button onClick={go(() => x.visit("mirror"))}>El mraya</button>
                 <button onClick={go(() => x.goto(loveLetter.chapters.length + 2, 5))}>El bouquet</button>
                 <button
@@ -82,7 +81,7 @@ export default function ExploreMenu({ x, ui }: { x: Experience; ui: UIState }) {
               {x.progress.memories.map((m) => (
                 <li key={m.id} className={m.kind}>
                   <span>{m.kind === "quote" ? `“${m.text}”` : m.text}</span>
-                  <small>{m.date ? m.date.split("-").reverse().join("/") : m.kind === "secret" ? "sirr" : m.kind === "crystal" ? "crystal" : "mel 7kayetna"}</small>
+                  <small>{m.date ? m.date.split("-").reverse().join("/") : m.kind === "secret" ? "sirr" : m.kind === "crystal" ? "crystal" : "mel jnina"}</small>
                 </li>
               ))}
             </ul>

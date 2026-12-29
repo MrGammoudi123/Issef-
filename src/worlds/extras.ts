@@ -76,7 +76,7 @@ export class GardenExtras implements World {
         g.shadowBlur = 10;
         g.font = `italic 600 70px ${SERIF}`;
         g.textAlign = "center";
-        g.strokeText("abdehikmy"[i], 48, 68);
+        g.strokeText("IssefRaja"[i], 48, 68);
       });
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 }));
       s.scale.setScalar(0.42);

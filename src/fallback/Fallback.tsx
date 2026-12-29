@@ -57,16 +57,16 @@ export default function Fallback() {
   const [c0, c1, c2, c3, c4, c5, c6] = L.chapters;
   const lines: Line[][] = [
     L.opening.lines,
-    [...c0.narration, "01 · 09 · 2026"],
+    [...c0.narration, L.startDate.split("-").reverse().join(" · ")],
     [c1.narration[0], q("warda"), ...c1.narration.slice(1)],
     [...c2.narration, "Bibi · rou7i · M3ak · Dima · Far7a · N7ebek", q("sbah"), q("wjhk"), q("tfarhedt"), q("hninWqwi"), q("wakti")],
     [q("gamra"), ...c3.narration, q("rouhGamra"), L.moon.constellation],
-    [q("maktba1"), q("maktba2"), q("maktba3"), ...c4.narration, L.shop.sign, L.shop.notebook.join(" "), L.shop.calculator, L.shop.receipt.join(" · ")],
+    [q("a7lem1"), q("a7lem2"), q("a7lem3"), ...c4.narration],
     [...c5.narration, ...L.mirror.fragments.map((f) => `${f.title} — ${f.text}`), L.mirror.crystal],
     [q("akther1"), q("akther2"), ...c6.narration],
     L.unwritten.narration,
     [...L.finale.lines, L.finale.signature],
-    [...L.secretLetter.opening, ...L.secretLetter.lines, L.secretLetter.hint, "E · Y · A"],
+    [...L.secretLetter.opening, ...L.secretLetter.lines, L.secretLetter.hint, L.secretLetter.lines.map((l) => l[0]).join(" · ")],
   ];
   const chapter = page >= 1 && page <= 7 ? L.chapters[page - 1] : null;
   const last = page === lines.length - 1;

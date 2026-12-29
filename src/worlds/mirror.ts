@@ -1,6 +1,6 @@
 /**
  * Rose 6: an antique mirror that reflects the virtual garden (never a camera), six crystal
- * fragments — one for each thing Issef loves — and a refractive crystal "HOB".
+ * fragments — one for each thing Issef loves — and the refractive crystal name "RAJA".
  */
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
@@ -13,12 +13,18 @@ const TINTS = ["#ff9dbb", "#ffc46b", "#8fd2ff", "#9df0c4", "#c9b0ff", "#ffe9d2"]
 function letterShape(ch: string): THREE.Shape {
   const s = new THREE.Shape();
   const P: Record<string, [number, number][]> = {
-    E: [[0, 0], [0.82, 0], [0.82, 0.22], [0.27, 0.22], [0.27, 0.5], [0.7, 0.5], [0.7, 0.7], [0.27, 0.7], [0.27, 0.98], [0.82, 0.98], [0.82, 1.2], [0, 1.2]],
-    Y: [[0.34, 0], [0.62, 0], [0.62, 0.52], [1.02, 1.2], [0.72, 1.2], [0.48, 0.76], [0.24, 1.2], [-0.06, 1.2], [0.34, 0.52]],
+    R: [[0, 0], [0.27, 0], [0.27, 0.46], [0.43, 0.46], [0.67, 0], [0.98, 0], [0.7, 0.52], [0.83, 0.62], [0.89, 0.83], [0.82, 1.06], [0.65, 1.17], [0.43, 1.2], [0, 1.2]],
+    J: [[0.74, 1.2], [0.74, 0.36], [0.68, 0.15], [0.55, 0.03], [0.36, -0.01], [0.18, 0.03], [0.05, 0.14], [0, 0.31], [0, 0.45], [0.25, 0.45], [0.26, 0.31], [0.31, 0.24], [0.37, 0.22], [0.44, 0.25], [0.47, 0.36], [0.47, 1.2]],
     A: [[0, 0], [0.3, 0], [0.38, 0.27], [0.66, 0.27], [0.74, 0], [1.04, 0], [0.68, 1.2], [0.36, 1.2]],
   };
-  const pts = P[ch] ?? P.E;
+  const pts = P[ch] ?? P.A;
   pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  if (ch === "R") {
+    const bowl: [number, number][] = [[0.27, 0.68], [0.48, 0.68], [0.59, 0.73], [0.63, 0.83], [0.59, 0.93], [0.48, 0.98], [0.27, 0.98]];
+    const h = new THREE.Path();
+    bowl.forEach(([x, y], i) => (i ? h.lineTo(x, y) : h.moveTo(x, y)));
+    s.holes.push(h);
+  }
   if (ch === "A") {
     const h = new THREE.Path();
     h.moveTo(0.44, 0.47);
@@ -53,6 +59,7 @@ export class Mirror implements World {
   onSound: ((s: "crystal" | "wave") => void) | null = null;
   /** top of the final letter "A" */
   readonly perch = V(0, 0, 0);
+  private crownAt = V(0, 0, 0);
 
   constructor(low: boolean) {
     this.group.position.copy(MIRROR_ORIGIN);
@@ -171,15 +178,26 @@ export class Mirror implements World {
       this.shards.push({ mesh, mat, label, home, out, found: 0 });
     });
 
-    // crystal name
-    let x = -1.5;
-    for (const ch of loveLetter.mirror.crystal) {
+    // crystal name: the V2 letters, scaled evenly when needed to keep the original 3.2-wide span
+    const letters = [...loveLetter.mirror.crystal].map((ch) => {
       const g = new THREE.ExtrudeGeometry(letterShape(ch), { depth: 0.3, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.09, bevelSegments: 2 });
-      g.translate(x, -0.6, -0.15);
-      const mat = crystalMaterial(ch === "E" ? "#ff9dbb" : ch === "Y" ? "#ffe0c2" : "#e3a6ff", 0.95);
+      g.translate(0, -0.6, -0.15);
+      g.computeBoundingBox();
+      return { ch, g, min: g.boundingBox!.min.x + 0.05, width: g.boundingBox!.max.x - g.boundingBox!.min.x - 0.1 };
+    });
+    const GAP = 0.13;
+    const total = letters.reduce((w, l) => w + l.width, GAP * (letters.length - 1));
+    const fit = Math.min(1, 3.2 / total);
+    let x = 0.1 - (total * fit) / 2;
+    for (const { ch, g, min, width } of letters) {
+      g.translate(-min, 0, 0);
+      g.scale(fit, fit, fit);
+      g.translate(x, 0, 0);
+      const mat = crystalMaterial(ch === "R" ? "#ff9dbb" : ch === "J" ? "#ffe0c2" : "#e3a6ff", 0.95);
       this.crystalMats.push(mat);
       this.sculpture.add(new THREE.Mesh(g, mat));
-      x += 1.08;
+      this.crownAt.set(x + (width * fit) / 2, 0.6 * fit + 0.22, 0.1);
+      x += (width + GAP) * fit;
     }
     const under = glow("#ff6f9f", 4.5, 0.35);
     under.position.set(0, -0.6, -0.6);
@@ -305,7 +323,7 @@ export class Mirror implements World {
     this.sculpture.rotation.y = this.rotation + Math.sin(time * 0.35) * 0.28 + (1 - k) * 4;
     this.sculpture.rotation.x = Math.sin(time * 0.27) * 0.06;
     this.sculpture.updateMatrixWorld(true);
-    this.perch.set(1.18, 0.82, 0.1);
+    this.perch.copy(this.crownAt);
     this.sculpture.localToWorld(this.perch);
 
     for (let i = 0; i < 6; i++) if (this.fx[i] >= 0) this.fx[i] += dt;

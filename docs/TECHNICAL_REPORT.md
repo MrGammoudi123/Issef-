@@ -7,7 +7,7 @@ core/                   Experience (engine), cameraDirector, time, storage
 story/script.ts         scenes → beats (enter, tick, skip, tap, act)
 butterfly/              wings, body, flight, birth swarm
 garden/                 petal surface (TS + GLSL), rose + dew, stem
-worlds/                 lake, shop, mirror, heart, letter, extras, kit
+worlds/                 lake, mirror, heart, letter, extras, kit
 typography/  shaders/  render/  audio/  ui/  fallback/
 ```
 Only one set piece exists at a time (`setWorld`): it is created on entry and its geometries, materials, textures
@@ -19,9 +19,8 @@ and render targets are disposed on exit. Change of world is covered by a warm li
 |---|---|---|---|
 | Procedural noise | value noise in sky, mist, water, caustics, petal grain, mirror | organic variation | — |
 | Normal mapping | **procedural bump**, not texture maps: screen-space derivative of a vein/cell height field on petals; noise normals on water | veins and grain in close-up | no normal maps on leaves, wood or paper |
-| Roughness variation | noise-driven specular exponent on petals; per-material roughness in shop | uneven satin sheen | no roughness textures |
-| Ambient occlusion | **baked/analytic** darkening by petal depth and position | flower depth | no screen-space AO; shop objects rely on shadows and hemisphere light |
-| Soft shadows | one 1024² PCF-soft directional light in the shop | contact in the diorama | shop only; off on low tier |
+| Roughness variation | noise-driven specular exponent on petals | uneven satin sheen | no roughness textures |
+| Ambient occlusion | **baked/analytic** darkening by petal depth and position | flower depth | no screen-space AO |
 | Subsurface look | back-light and fresnel terms on petals and wings | translucency | approximation, not scattering |
 | Planar reflections | three.js `Reflector` with custom shaders (lake, mirror), updated every 2nd/3rd frame, 256–840 px | moon, flower and mirror images | — |
 | Caustics | animated ridged noise on the water | moving light net | on the water surface, not projected onto objects |

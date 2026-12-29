@@ -2,7 +2,6 @@
 import * as THREE from "three";
 import { GARDEN, ROSES, SCENE, UNWRITTEN, type Experience } from "../core/Experience";
 import { loveLetter } from "../content/loveLetter";
-import type { ShopItem } from "../worlds/shop";
 import { MIRROR_ORIGIN } from "../worlds/mirror";
 
 export interface Beat {
@@ -66,7 +65,7 @@ export function buildStory(x: Experience): Scene[] {
   /* ───────── opening: the first letter ───────── */
   const nameCenter = () => GARDEN[0].clone().add(V(0, 6, 0));
   const openShot = (mul: number) => x.view(nameCenter, 3.3 * mul, 2.9 * mul, 0, 0.02, 0.08, 0.05);
-  const bigU = () => (x.bigE.material as THREE.ShaderMaterial).uniforms;
+  const bigU = () => (x.bigInitial.material as THREE.ShaderMaterial).uniforms;
   const opening: Scene = {
     id: "opening",
     chapter: -1,
@@ -104,8 +103,8 @@ export function buildStory(x: Experience): Scene[] {
           const k = THREE.MathUtils.smoothstep(t, 0, 3);
           const start = nameCenter().add(V(-1.4, 0.5, -2));
           const near = nameCenter().lerp(x.camera.position, 0.34).add(V(0, 0.05, 0));
-          x.bigE.position.lerpVectors(start, near, k);
-          x.bigE.position.y += Math.sin(x.time * 1.4) * 0.08;
+          x.bigInitial.position.lerpVectors(start, near, k);
+          x.bigInitial.position.y += Math.sin(x.time * 1.4) * 0.08;
           bigU().uFade.value = Math.min(1, t);
         },
         tap: () => {
@@ -124,16 +123,16 @@ export function buildStory(x: Experience): Scene[] {
           x.nameCloud.formTarget = 0;
           x.sfx("drop");
           x.seedTarget = 1;
-          const from = x.bigE.position.clone();
+          const from = x.bigInitial.position.clone();
           roses[0].head.updateMatrixWorld();
           x.director.go(() => ({ target: roses[0].stem.p3.clone().add(V(0, 1, 0)), az: 0.2, el: 0.14, dist: x.fit(2, 3), sx: 0, sy: 0.04 }), 2.4);
-          x.bigE.userData.from = from;
+          x.bigInitial.userData.from = from;
         },
         tick: (t) => {
           const k = Math.min(1, t / 1.9);
-          const from = x.bigE.userData.from as THREE.Vector3;
-          x.bigE.position.lerpVectors(from, roses[0].stem.p3, k * k);
-          x.bigE.scale.setScalar(1 - k * 0.8);
+          const from = x.bigInitial.userData.from as THREE.Vector3;
+          x.bigInitial.position.lerpVectors(from, roses[0].stem.p3, k * k);
+          x.bigInitial.scale.setScalar(1 - k * 0.8);
           bigU().uFade.value = k < 1 ? 1 : 0;
           if (t > 2.1 && roses[0].growTarget === 0) {
             roses[0].growTarget = 1;
@@ -147,7 +146,7 @@ export function buildStory(x: Experience): Scene[] {
         },
         leave: () => {
           bigU().uFade.value = 0;
-          x.bigE.scale.setScalar(1);
+          x.bigInitial.scale.setScalar(1);
         },
       },
     ],
@@ -510,30 +509,17 @@ export function buildStory(x: Experience): Scene[] {
   };
 
   /* ───────── rose 5: A7lemna ───────── */
-  const use = (id: string) => {
-    if (!x.shop) return;
-    if (id === "overview") return x.director.go(x.shopView(null), 2);
-    const item = id as ShopItem;
-    x.shop.use(item);
-    x.director.go(x.shopView(item), 1.8);
-    x.chips = x.chips.map((c) => (c.id === id ? { ...c, done: true } : c));
-    if (item === "counter") x.remember("receipt", "secret", L.shop.receipt.join("\n"));
-    if (item === "notebook") x.remember("notebook", "secret", L.shop.notebook.join(" "));
-    if (item === "pencil") x.send({ kind: "air", spots: [[0.55, 0.55]], span: 0.14 });
+  // the V2 petal spread and light portal, landing back on the same fifth rose
+  const revealFifth = () => {
+    x.setWorld("garden");
+    full(4);
+    roses[4].spreadTarget = 0;
+    x.director.go(x.hero(4, 0, 0.6, 0.7), 0);
+    x.director.go(x.hero(4, -0.2, 0.36), 2.4);
+    x.send({ kind: "rose", i: 4 }, true);
   };
-  const perchShop = () => x.send({ kind: "point", scale: 0.17, mood: "perched", at: () => x.shop?.perch ?? V(0, 0, 0) });
-  const enterShop = (open: boolean) => {
-    x.setWorld("shop");
-    x.shop!.curtain = x.shop!.curtainTarget = open ? 1 : 0;
-    x.director.go(x.shopView(null), 0);
-    x.butterfly.show();
-    perchShop();
-    x.butterfly.warp();
-  };
-  const demo = once();
-  const order: ShopItem[] = ["door", "pencil", "calculator", "colors", "counter", "notebook"];
   const fifth: Scene = {
-    id: "maktba",
+    id: "dreams",
     chapter: 4,
     enter: () => {
       x.warmthTarget = 0.5;
@@ -559,9 +545,9 @@ export function buildStory(x: Experience): Scene[] {
         music: 0.5,
         enter: () => {
           full(4);
-          x.quote("maktba1", "bottom", 0.2);
-          x.quote("maktba2", "bottom", 2, true);
-          x.quote("maktba3", "bottom", 4, true);
+          x.quote("a7lem1", "bottom", 0.2);
+          x.quote("a7lem2", "bottom", 2, true);
+          x.quote("a7lem3", "bottom", 4, true);
           roses[4].warmTarget = 0.4;
           x.director.go(x.hero(4, 0, 0.9, 1.05), 7);
         },
@@ -573,81 +559,39 @@ export function buildStory(x: Experience): Scene[] {
         music: 0.55,
         enter: (instant) => {
           x.text.close();
-          if (instant) return enterShop(false);
+          if (instant) return;
           roses[4].spreadTarget = 1;
           x.director.go(x.hero(4, 0, 1.15, 0.22, 0), 1.6);
           x.cue("rustle");
-          x.after(0.7, () => x.portal(() => enterShop(false)));
+          x.after(0.7, () => x.portal(revealFifth));
         },
-        skip: () => x.world !== "shop" && enterShop(false),
+        skip: () => (roses[4].spreadTarget = 0),
       },
       {
         ready: 3,
-        auto: 6,
+        auto: read(c4.narration[0], 1),
         cta: L.ui.next,
         music: 0.5,
         enter: (instant) => {
-          if (x.world !== "shop") enterShop(!!instant);
-          x.shop!.curtainTarget = 1;
-          if (instant) x.shop!.curtain = 1;
-          x.say(c4.narration[0], -1, false, "message", "top");
+          full(4);
+          roses[4].spreadTarget = 0;
+          if (instant) x.director.go(x.hero(4, -0.2, 0.36), 0);
+          x.send({ kind: "rose", i: 4 });
+          x.say(c4.narration[0], 4);
           x.cue("bell");
         },
       },
       {
-        ready: 4,
-        auto: 31,
-        cta: L.ui.next,
-        music: 0.45,
-        enter: () => {
-          if (x.world !== "shop") enterShop(true);
-          x.shop!.curtain = x.shop!.curtainTarget = 1;
-          x.shop!.dissolving = false;
-          x.director.go(x.shopView(null), 2);
-          x.say(c4.narration[1], -1, false, "message", "top");
-          x.after(5, () => x.world === "shop" && x.text.close("top"));
-          x.chips = [...L.shop.objects.map((o) => ({ id: o.id, label: o.label })), { id: "overview", label: "⤢" }];
-          demo.clear();
-        },
-        tick: (t) => {
-          if (!x.auto) return;
-          order.forEach((id, i) => demo.at(t, 1.5 + i * 4.4, id, () => use(id)));
-          demo.at(t, 28.5, "overview", () => use("overview"));
-        },
-        tap: (ray) => {
-          const item = x.shop?.pick(ray);
-          if (!item) return false;
-          use(item);
-          return true;
-        },
-        act: use,
-      },
-      {
-        ready: 9,
-        auto: 6.4,
-        flow: true,
+        ready: 3,
+        auto: read(c4.narration[1], 1.5),
+        cta: L.ui.nextRose,
         music: 0.6,
         enter: () => {
-          if (x.world !== "shop") enterShop(true);
-          x.text.close();
-          if (x.shop!.state.notebook < 0) x.shop!.use("notebook");
-          x.shop!.state.notebook = Math.max(2, x.shop!.state.notebook);
-          x.shop!.dissolving = true;
-          x.director.go(x.shopView(null), 2);
-          x.sfx("page");
-          x.send({ kind: "air", span: 0.16 });
-          x.after(4.8, () =>
-            x.portal(() => {
-              x.setWorld("garden");
-              full(4);
-              roses[4].spreadTarget = 0;
-              x.director.go(x.hero(4, 0, 0.6, 0.7), 0);
-              x.director.go(x.hero(4, -0.2, 0.36), 2.4);
-              x.send({ kind: "rose", i: 4 }, true);
-            }),
-          );
+          full(4);
+          x.director.go(x.hero(4, -0.2, 0.36), 2);
+          x.send({ kind: "rose", i: 4 });
+          x.say(c4.narration[1], 4);
         },
-        skip: () => x.setWorld("garden"),
       },
     ],
   };

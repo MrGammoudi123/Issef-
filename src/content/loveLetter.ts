@@ -1,8 +1,8 @@
 /**
  * ─────────────────────────────────────────────────────────────
- *  A GARDEN WRITTEN FOR YOU · V2 — editable template.
+ *  A GARDEN WRITTEN FOR YOU · V2 — from Issef to Raja.
  * ─────────────────────────────────────────────────────────────
- * `quotes` contains drafted editorial lines, not real conversation quotes.
+ * `quotes` contains narration written for the gift, NOT real conversation quotes.
  * Only add dated or attributed quotes when actually supplied.
  *  After editing: `npm run build`. See docs/PERSONALIZATION.md
  */
@@ -22,12 +22,12 @@ export interface Quote {
   by?: string;
 }
 
-/* ───────────── EDITORIAL SAMPLE MESSAGES (not actual chat quotes) ───────────── */
+/* ───────────── ROMANTIC NARRATION (not actual chat quotes) ───────────── */
 export const quotes = {
   warda: { text: "Dima m3ak, farachaa" },
-  maktba1: { text: "N7eb n7a99e9 a7lemi m3ak" },
-  maktba2: { text: "Bch nebniw mosta9belna" },
-  maktba3: { text: "Kol nhar 5otwa jdida" },
+  a7lem1: { text: "N7eb n7a99e9 a7lemi m3ak" },
+  a7lem2: { text: "Yed fi yed, ya rou7i" },
+  a7lem3: { text: "Kol nhar 5otwa jdida" },
   akther1: { text: "Kol nhar n7ebek akther" },
   akther2: { text: "N7eb neb9a 9rib lik" },
   sbah: { text: "Sbe7 el 7ob" },
@@ -46,7 +46,7 @@ export const quotes = {
 export type QuoteId = keyof typeof quotes;
 
 export interface Chapter {
-  id: "beginning" | "butterfly" | "language" | "moon" | "maktba" | "mirror" | "akther";
+  id: "beginning" | "butterfly" | "language" | "moon" | "dreams" | "mirror" | "akther";
   title: string;
   palette: RosePalette;
   seed: number;
@@ -78,8 +78,8 @@ export const loveLetter = {
       palette: { deep: "#3f0614", mid: "#b01a3c", light: "#ff8c94", edge: "#ffe4c0" },
       seed: 101,
       bloomStage: 0.9,
-      narration: ["01 Aout 2026…\nNhar bdet 7keyetna.", "Bdit n7ki m3ak 3la 9raya.", "W b chwaya chwaya 9rabna l b3adhna."],
-      secretMessage: "01 Septembre 2026…\nBdet 7keyet 7obna.",
+      narration: ["01 Aout 2026…\nAwel 7kaya 3al 9raya.", "W men klem l klem,\n9rabna chwaya chwaya.", "W nhar 01 Septembre 2026,\nbdet 7keyet 7obna."],
+      secretMessage: "9bal el 7ob,\nkenet 7kaya 3al 9raya.",
     },
     {
       id: "butterfly",
@@ -87,8 +87,8 @@ export const loveLetter = {
       palette: { deep: "#4a1834", mid: "#cf6a97", light: "#ffc4dd", edge: "#bfe4ff" },
       seed: 207,
       bloomStage: 0.82,
-      narration: ["M3ak kol nhar ywali a7la.", "N7eb kol la7dha m3ak.", "Win ma nkoun, n7eb nkoun 9rib lik."],
-      secretMessage: "Dima n7eb nkoun m3ak.",
+      narration: ["N7eb n7kilek 3la nhari.", "W nasma3 nharek b tafasilou.", "M3ak el klem ma yetmallch."],
+      secretMessage: "A7la 7aja fi nhari: enti.",
     },
     {
       id: "language",
@@ -96,7 +96,7 @@ export const loveLetter = {
       palette: { deep: "#6a2a3e", mid: "#e7a3ac", light: "#fff2ea", edge: "#f3d9a4" },
       seed: 313,
       bloomStage: 0.94,
-      narration: ["Enti t9olli Bibi…\nW ena n9ollek rou7i.", "Kol kelma mennek tfarra7ni.", "W zouz n7ebbou b3adhna."],
+      narration: ["Enti t9olli Bibi…\nW ena n9ollek rou7i.", "Klemi w klemek ywaliw 9alb.", "Bibi w rou7i, dima m3a b3adhna."],
       secretMessage: "Bibi w rou7i…\n9alb wa7ed.",
     },
     {
@@ -105,11 +105,11 @@ export const loveLetter = {
       palette: { deep: "#1b1446", mid: "#7468b8", light: "#d9d4ff", edge: "#e8efff" },
       seed: 419,
       bloomStage: 0.78,
-      narration: ["Ta7t nafs el gamra…", "Ki netwa7chek…", "Dima net5aylek 9rib menni."],
+      narration: ["Ta7t nafs el gamra…", "Ki netwa7chek, nchouf fel sma.", "W net5aylek dima bjanbi."],
       secretMessage: "Win ma nkounou, n5amem fik.",
     },
     {
-      id: "maktba",
+      id: "dreams",
       title: "A7lemna",
       palette: { deep: "#5a2a18", mid: "#d98a72", light: "#ffe3c9", edge: "#f2c27a" },
       seed: 523,
@@ -132,7 +132,7 @@ export const loveLetter = {
       palette: { deep: "#6b2a1c", mid: "#f0937c", light: "#ffe2b8", edge: "#fff0cf" },
       seed: 743,
       bloomStage: 0.98,
-      narration: ["Kol dhaw tchouf fih…\nHowa nhar men 7keyetna.", "W mazelt barcha ayem nastannew fihom."],
+      narration: ["Kol dhaw tchouf fih…\nHowa nhar men 7obna.", "W mazelt barcha ayem nastannew fihom."],
       secretMessage: "N7ebek kol nhar akther.",
     },
   ] as Chapter[],
@@ -154,25 +154,9 @@ export const loveLetter = {
   moon: {
     /** words waiting under the water */
     hidden: ["Gamra", "Nhbkk", "7enitk", "M3ak", "Dima", "Akther"],
-    constellation: "I ♡ a",
+    constellation: "Issef ♡ Raja",
     hint: "Emess el me",
     connect: "Lam el njoum",
-  },
-
-  shop: {
-    sign: "A7lemna ♡",
-    notebook: ["A7lemna", "M3a b3adhna", "Kol nhar 5otwa jdida.", "Dima m3ak.", "Most9belna."],
-    calculator: "Issef + Raja = ♡",
-    receipt: ["A7lemna", "Issef & Raja", "01.09.2026", "Total: 7ob bla 7doud ♡"],
-    writes: "Raja",
-    objects: [
-      { id: "door", label: "El beb" },
-      { id: "pencil", label: "El 9alam" },
-      { id: "notebook", label: "El korrasa" },
-      { id: "calculator", label: "La calculatrice" },
-      { id: "colors", label: "El alwen" },
-      { id: "counter", label: "El comptoir" },
-    ],
   },
 
   mirror: {
@@ -180,17 +164,17 @@ export const loveLetter = {
     fragments: [
       { id: "dhohka", title: "Dho7ktek", text: "Dho7ktek tfarra7ni." },
       { id: "hnin", title: "7enitek", text: "N7eb 7enitek." },
-      { id: "sout", title: "Soutik", text: "Soutik yrawwa7 3liya." },
+      { id: "sout", title: "Soutik", text: "Soutik yrayya7ni." },
       { id: "tbi3a", title: "Tbi3tek", text: "N7ebek kif ma enti." },
       { id: "tafasil", title: "Tafasilek", text: "N7eb el 7ajet essghar fik." },
       { id: "enti", title: "Enti", text: "N7ebek 5ater enti enti." },
     ],
-    crystal: "AAA",
+    crystal: "RAJA",
     inspect: "Dawwer el crystal b sob3ek",
   },
 
   counter: {
-    heading: "Mel nhar elli bdet fih 7keyetna…",
+    heading: "Mel nhar bdet fih 7keyet 7obna…",
     labels: { days: "nhar", hours: "sa3a", minutes: "d9i9a", seconds: "theniya" },
     tapHint: "Emess dhaw bech tchouf nharou",
     dayLabel: "Nhar",
@@ -214,7 +198,7 @@ export const loveLetter = {
   secretLetter: {
     opening: ["Ahh 7a9a…", "Nsit ma 9otlekch 7aja."],
     touch: "Emess el warka",
-    lines: ["Hakka n7ebna dima.", "Omri ma nensek.", "Bik nhari ywali a7la."],
+    lines: ["Hani m3ak, ya rou7i.", "Omri ma nensek.", "Bik nhari ywali a7la."],
     hint: "3awed a9ra awel 7arf men kol star…",
     /** idle seconds after the declaration before the butterfly returns */
     delay: 10,
